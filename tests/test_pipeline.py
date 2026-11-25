@@ -3,13 +3,17 @@ import os
 import pytest
 
 from smith_pincette import SmithPincette, Span
-from smith_pincette._core.decoding import _weighted_interval_scheduling
+from smith_pincette._core.decoding import _nms, _weighted_interval_scheduling
 
 
 def test_interval_scheduling_keeps_best_non_overlapping_set():
     cands = [(0, 10, "a", 0.6), (0, 4, "b", 0.5), (5, 10, "c", 0.5), (12, 15, "d", 0.9)]
     chosen = sorted(_weighted_interval_scheduling(cands, lambda c: c[3]))
     assert chosen == [(0, 4, "b", 0.5), (5, 10, "c", 0.5), (12, 15, "d", 0.9)]
+
+
+def test_nms_keeps_higher_score_on_overlap():
+    assert _nms([(0, 10, "a", 0.6), (5, 12, "b", 0.9), (13, 15, "c", 0.7)], nested=False) == [(5, 12, "b", 0.9), (13, 15, "c", 0.7)]
 
 
 def test_mask_replaces_spans_in_order():

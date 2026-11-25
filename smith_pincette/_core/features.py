@@ -126,3 +126,66 @@ def extract_token_metadata(raw_text: str, offsets: List[Tuple[int, int]], seq_le
         vals[ok] = codes[idx[ok]]
         boundary_chars[:num_toks, col:col + 8] = vals
     return (ortho_ids, subword_cont, boundary_chars)
+_HEX_CHARS = frozenset('0123456789abcdefABCDEF')
+
+def _shannon_byte_entropy_norm(text: str):
+    raw = text.encode('utf-8')
+    n = len(raw)
+    if n <= 1:
+        return 0.0
+    counts: Dict[int, int] = {}
+    for b in raw:
+        counts[b] = counts.get(b, 0) + 1
+    ent = 0.0
+    inv_n = 1.0 / n
+    for c in counts.values():
+        p = c * inv_n
+        ent -= p * math.log2(p)
+    return min(1.0, ent / 8.0)
+
+def extract_byte_pulse_features(text: str, offsets: Sequence[Tuple[int, int]], seq_len: int, window: int=16):
+    half = window // 2
+    boundary_bytes = np.zeros((seq_len, window), dtype=np.uint8)
+    micro_stats = np.zeros((seq_len, 8), dtype=np.float32)
+    num_toks = min(len(offsets), seq_len)
+    if num_toks == 0 or not text:
+        return (boundary_bytes, micro_stats)
+    off = np.asarray(offsets[:num_toks], dtype=np.int64).reshape(-1, 2)
+    starts = off[:, 0]
+    ends = off[:, 1]
+    text_len = len(text)
+    valid = (starts >= 0) & (ends <= text_len) & (starts < ends)
+    codes = np.clip(np.frombuffer(text.encode('utf-32-le'), dtype=np.uint32), 0, 255).astype(np.uint8)
+    win_offsets = np.arange(-(half // 2), half - half // 2)
+    for col, anchor in ((0, starts), (half, ends)):
+        idx = anchor[:, None] + win_offsets[None, :]
+        ok = (idx >= 0) & (idx < text_len) & valid[:, None]
+        vals = np.zeros(idx.shape, dtype=np.uint8)
+        vals[ok] = codes[idx[ok]]
+        boundary_bytes[:num_toks, col:col + half] = vals
+    prev_end = -1
+    for t in range(num_toks):
+        s = int(starts[t])
+        e = int(ends[t])
+        if not valid[t]:
+            prev_end = e
+            continue
+        tok = text[s:e]
+        n_ch = len(tok)
+        inv_ch = 1.0 / max(1, n_ch)
+        n_up = sum((1 for c in tok if c.isupper()))
+        n_lo = sum((1 for c in tok if c.islower()))
+        n_dg = sum((1 for c in tok if c.isdigit()))
+        n_hx = sum((1 for c in tok if c in _HEX_CHARS))
+        n_pu = sum((1 for c in tok if not c.isalnum() and (not c.isspace())))
+        byte_len = len(tok.encode('utf-8'))
+        micro_stats[t, 0] = _shannon_byte_entropy_norm(tok)
+        micro_stats[t, 1] = n_up * inv_ch
+        micro_stats[t, 2] = n_lo * inv_ch
+        micro_stats[t, 3] = n_dg * inv_ch
+        micro_stats[t, 4] = n_hx * inv_ch
+        micro_stats[t, 5] = n_pu * inv_ch
+        micro_stats[t, 6] = min(1.5, math.log1p(byte_len) / 4.0)
+        micro_stats[t, 7] = 1.0 if t > 0 and prev_end == s and (s > 0) else 0.0
+        prev_end = e
+    return (boundary_bytes, micro_stats)

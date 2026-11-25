@@ -15,7 +15,7 @@ TEXT = (
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--model", default="Holocortex/Smith-Pincette-Nitro")
-ap.add_argument("--revision", default="v0.5-preview")
+ap.add_argument("--revision", default="v0.55")
 args = ap.parse_args()
 
 model = SmithPincette.from_pretrained(args.model, revision=args.revision)

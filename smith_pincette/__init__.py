@@ -2,5 +2,5 @@
 
 from smith_pincette.pipeline import Span, SmithPincette
 
-__version__ = "0.5.0rc0"  # 0.5-preview
+__version__ = "0.5.5"  # release v0.55
 __all__ = ["SmithPincette", "Span", "__version__"]

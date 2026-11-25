@@ -178,3 +178,20 @@ def _weighted_interval_scheduling(cands, weight):
         else:
             i -= 1
     return out
+Span = Tuple[int, int, str, float]
+
+def _trim_span(text: str, start: int, end: int):
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    return (start, end)
+
+def _nms(spans: List[Span], nested: bool):
+    ordered = sorted(spans, key=lambda s: (-s[3], -(s[1] - s[0]), s[0]))
+    kept: List[Span] = []
+    for s, e, lbl, prob in ordered:
+        conflict = any((max(s, ks) < min(e, ke) and (not nested or klbl == lbl) for ks, ke, klbl, _ in kept))
+        if not conflict:
+            kept.append((s, e, lbl, prob))
+    return sorted(kept, key=lambda x: (x[0], x[1], x[2]))

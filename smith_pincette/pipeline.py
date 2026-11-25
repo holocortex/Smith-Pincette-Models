@@ -1,7 +1,8 @@
 """Load a Smith-Pincette model and extract spans from text.
 
-The decoding is the one the models were calibrated and evaluated with: per-class calibrated thresholds,
-boundary snapping and length-weighted interval scheduling over 512-token windows (64-token overlap).
+The decoding follows the model's config.json: Nitro uses per-class calibrated thresholds, boundary snapping and
+length-weighted interval scheduling over 512-token windows; Sprint (from v0.55) uses per-class thresholds and greedy
+overlap removal ("decoder": "candidates").
 """
 
 import json
@@ -14,12 +15,13 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-from smith_pincette._core.decoding import _weighted_interval_scheduling, snap_span_boundaries
-from smith_pincette._core.features import compute_lexical_features, extract_token_metadata
+from smith_pincette._core.decoding import _nms, _trim_span, _weighted_interval_scheduling, snap_span_boundaries
+from smith_pincette._core.features import compute_lexical_features, extract_byte_pulse_features, extract_token_metadata
 
 FILES = ["model.onnx", "config.json", "calibrated_thresholds.json", "tokenizer.json"]
 # CUDA when available, else CPU; other providers (e.g. CoreML) are opt-in via providers=[...]
 DEFAULT_PROVIDERS = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
+MIN_TOKENS = 32  # the "candidates" graphs have a fixed minimum length; shorter windows are padded
 LENGTH_WEIGHT = -0.35  # span priority = prob * (1 + LENGTH_WEIGHT * min(len, 30) / 30); slightly prefers shorter spans
 # alphanumeric runs (Latin incl. accents, Greek, Cyrillic) stay whole; every other non-space character is its own word
 _WORDS = re.compile(r"[A-Za-z0-9À-ɏͰ-ϿЀ-ӿ]+|[^\sA-Za-z0-9À-ɏͰ-ϿЀ-ӿ]")
@@ -45,6 +47,11 @@ class SmithPincette:
             self.thresholds: Dict[str, float] = json.load(f)
         self.max_tokens = cfg["max_tokens"]
         self.pad_id = cfg["pad_id"]
+        self.decoder = cfg.get("decoder", "interval")
+        if self.decoder not in ("interval", "candidates"):
+            raise ValueError(f"unknown decoder {self.decoder!r}; update the smith-pincette package")
+        self.overlap = cfg.get("overlap", min(64, self.max_tokens // 4))
+        self.byte_window = cfg.get("byte_window", 0)
         self._labels: List[Tuple[str, str]] = [tuple(x) for x in cfg["labels"]]  # (label, canonical label) per query slot
         opts = ort.SessionOptions()
         opts.log_severity_level = 3
@@ -91,13 +98,15 @@ class SmithPincette:
         if total <= self.max_tokens:
             windows = [(0, total)]
         else:
-            overlap = min(64, self.max_tokens // 4)
-            stride = max(self.max_tokens - overlap, self.max_tokens // 2)
+            stride = max(self.max_tokens - self.overlap, self.max_tokens // 2)
             windows = []
             for s in range(0, total, stride):
                 windows.append((s, min(s + self.max_tokens, total)))
                 if windows[-1][1] == total:
                     break
+
+        if self.decoder == "candidates":
+            return self._detect_candidates(text, ids_all, mask_all, offsets_all, windows, threshold, labels)
 
         best: Dict[Tuple[int, int], Tuple[float, str]] = {}
         for c0 in range(0, len(windows), self.window_batch_size):
@@ -141,6 +150,31 @@ class SmithPincette:
         chosen = _weighted_interval_scheduling(cands, lambda c: c[3] * (1.0 + LENGTH_WEIGHT * min(max(1, c[1] - c[0]), 30) / 30.0))
         keep = set(labels) if labels is not None else None
         return [Span(s, e, lbl, p, text[s:e]) for s, e, lbl, p in sorted(chosen) if keep is None or lbl in keep]
+
+    def _detect_candidates(self, text, ids_all, mask_all, offsets_all, windows, threshold, labels) -> List[Span]:
+        best: Dict[Tuple[int, int, str], float] = {}
+        for lo, hi in windows:
+            n = hi - lo
+            size = max(n, MIN_TOKENS)
+            offs = offsets_all[lo:hi]
+            chars, stats = extract_byte_pulse_features(text, offs, seq_len=size, window=self.byte_window)
+            keep, lbls, scores, starts, ends = (x[0] for x in self.session.run(None, {
+                "input_ids": np.pad(ids_all[lo:hi], (0, size - n), constant_values=self.pad_id)[None],
+                "attention_mask": np.pad(mask_all[lo:hi], (0, size - n))[None],
+                "boundary_bytes": chars[None],
+                "micro_stats": stats[None],
+            }))
+            for i in np.nonzero(keep)[0]:
+                label, canonical = self._labels[lbls[i]]
+                p, s_tok, e_tok = float(scores[i]), int(starts[i]), min(int(ends[i]), n - 1)
+                if p < self._cutoff(label, canonical, threshold) or s_tok > e_tok:
+                    continue
+                s, e = _trim_span(text, offs[s_tok][0], offs[e_tok][1])
+                if s < e and p > best.get((s, e, label), -1.0):
+                    best[(s, e, label)] = p
+        keep_labels = set(labels) if labels is not None else None
+        spans = _nms([(s, e, lbl, p) for (s, e, lbl), p in best.items()], nested=False)
+        return [Span(s, e, lbl, p, text[s:e]) for s, e, lbl, p in spans if keep_labels is None or lbl in keep_labels]
 
     def mask(self, text: str, threshold: Optional[float] = None, labels: Optional[Iterable[str]] = None, placeholder: str = "[{label}]") -> str:
         """text with every detected span replaced by placeholder (formatted with label=SPAN_LABEL_UPPERCASE)."""

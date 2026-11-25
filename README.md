@@ -4,12 +4,12 @@ Python examples for running the **Smith-Pincette Model Family** locally. The mod
 contact details, addresses, ID and bank numbers, and more) and return exact character spans, so you can mask it before
 text reaches logs, LLMs or third parties. Everything runs on your machine, on CPU or GPU; no text is sent anywhere.
 
-**This is a preview release (v0.5-preview)**: expect rough edges, and expect the API and models to change.
+**This is a preview release (v0.55)**: expect rough edges, and expect the API and models to change.
 
 | Model | Parameters | Use it for |
 | :--- | :--- | :--- |
-| [Smith-Pincette-Nitro](https://huggingface.co/Holocortex/Smith-Pincette-Nitro) v0.5-preview | 146.7M | the fast default: CPU, high volume |
-| [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.5-preview | 321.9M | the larger encoder, same 43 classes |
+| [Smith-Pincette-Nitro](https://huggingface.co/Holocortex/Smith-Pincette-Nitro) v0.55 | 146.7M | the fast default |
+| [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.55 | 150.5M | new architecture, same 43 classes |
 
 ## Install
 
@@ -23,7 +23,7 @@ pip install -e .
 ```
 
 The models are ONNX graphs and run with [onnxruntime](https://onnxruntime.ai); PyTorch is not needed. The first call
-downloads the model from Hugging Face (Nitro ~0.6 GB, Sprint ~1.3 GB) into the usual Hugging Face cache.
+downloads the model from Hugging Face (about 0.6 GB each) into the usual Hugging Face cache.
 For NVIDIA GPUs, install `onnxruntime-gpu` instead of `onnxruntime`; the GPU is then used automatically.
 
 ## Use
@@ -31,7 +31,7 @@ For NVIDIA GPUs, install `onnxruntime-gpu` instead of `onnxruntime`; the GPU is 
 ```python
 from smith_pincette import SmithPincette
 
-model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Nitro", revision="v0.5-preview")
+model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Nitro", revision="v0.55")
 
 text = "Please refund Maria Schneider (maria.schneider@example.com), IBAN DE89 3704 0044 0532 0130 00."
 for span in model.detect(text):
@@ -45,10 +45,10 @@ print(model.mask(text))
 ```
 
 - `detect(text, labels={"email", "iban"})`: keep only some classes; `model.labels` lists all 43.
-- `detect(text, threshold=0.4)`: one flat cutoff instead of the calibrated per-class thresholds.
+- `detect(text, threshold=0.4)`: one flat cutoff instead of the per-class thresholds.
 - `mask(text, placeholder="<{label}>")`: choose the replacement.
 - `from_pretrained(path)` also takes a local directory with the model files (offline use).
-- Pin `revision="v0.5-preview"` to stay on this release when newer versions are published.
+- Pin `revision="v0.55"` to stay on this release when newer versions are published.
 
 ## Examples
 
@@ -69,6 +69,11 @@ safeguard where a leak has legal or safety consequences.
 The credential classes (`password`, `secret_key`, `jwt_token`, `private_key`, `hostname_or_endpoint`) are **experimental**
 in this preview and miss many values, especially in config and log lines. Don't use the models as a secret scanner.
 See the model cards for details.
+
+Very dense text (many values close together, such as long customer lists) is recalled less well; Sprint returns at most
+64 spans per 512-token window. Split such text into smaller records.
+
+The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models.
 
 ## Support
 

@@ -14,7 +14,7 @@ from mcp.server.mcpserver import MCPServer
 
 from smith_pincette import SmithPincette
 
-model = SmithPincette.from_pretrained(os.getenv("SMITH_PINCETTE_MODEL", "Holocortex/Smith-Pincette-Nitro"), revision="v0.5-preview")
+model = SmithPincette.from_pretrained(os.getenv("SMITH_PINCETTE_MODEL", "Holocortex/Smith-Pincette-Nitro"), revision="v0.55")
 mcp = MCPServer("smith-pincette")
 
 
