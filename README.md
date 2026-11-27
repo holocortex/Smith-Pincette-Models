@@ -1,8 +1,9 @@
 # Smith-Pincette Models
 
-Python examples for running the **Smith-Pincette Model Family** locally. The models find personal data in text (names,
+Python examples for running the **Smith-Pincette Model Family** locally. Nitro and Sprint find personal data in text (names,
 contact details, addresses, ID and bank numbers, and more) and return exact character spans, so you can mask it before
-text reaches logs, LLMs or third parties. Everything runs on your machine, on CPU or GPU; no text is sent anywhere.
+text reaches logs, LLMs or third parties. Pages reads business document pages (orders, order confirmations, delivery notes,
+invoices, credit notes, ...) and returns their type and fields. Everything runs on your machine, on CPU or GPU; no text is sent anywhere.
 
 **This is a preview release (v0.55)**: expect rough edges, and expect the API and models to change.
 
@@ -10,6 +11,7 @@ text reaches logs, LLMs or third parties. Everything runs on your machine, on CP
 | :--- | :--- | :--- |
 | [Smith-Pincette-Nitro](https://huggingface.co/Holocortex/Smith-Pincette-Nitro) v0.55 | 146.7M | the fast default |
 | [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.55 | 150.5M | new architecture, same 43 classes |
+| [Smith-Pincette-Pages](https://huggingface.co/Holocortex/Smith-Pincette-Pages) v0.3 | 141.5M | business documents: type + 153 fields |
 
 ## Install
 
@@ -50,6 +52,23 @@ print(model.mask(text))
 - `from_pretrained(path)` also takes a local directory with the model files (offline use).
 - Pin `revision="v0.55"` to stay on this release when newer versions are published.
 
+## Business document pages (Pages v0.5)
+
+```python
+from smith_pincette import SmithPincettePages, pdf_pages   # pdf_pages needs: pip install ".[pdf]"
+
+model = SmithPincettePages.from_pretrained("Holocortex/Smith-Pincette-Pages", revision="v0.5")
+result = model.extract_pages(pdf_pages("invoice.pdf"))     # or model.extract(text)
+print(result.doc_type)                                      # invoice, credit_note, delivery_note, order_confirmation, purchase_order, ...
+for f in result.fields:
+    print(f.page, f.label, f.text)                          # e.g. 0 invoice_number RE-2026-0042
+```
+
+The model reads text. For scans and photos, run OCR first and pass the OCR text. The type is voted over the first pages and only that
+type's fields are returned; `model.labels` lists all 153 fields and `model.definitions` explains each one. When you know the type,
+pass it (`model.extract(text, doc_type="order_confirmation")`) to get that type's field set; fields the model did not find are
+not recovered by this.
+
 ## Examples
 
 | Script | What it shows |
@@ -60,6 +79,7 @@ print(model.mask(text))
 | [`04_labels_and_thresholds.py`](examples/04_labels_and_thresholds.py) | list classes, filter classes, flat thresholds |
 | [`05_reversible_masking.py`](examples/05_reversible_masking.py) | replace values with numbered placeholders before an LLM call and restore them in the answer |
 | [`06_mcp_server.py`](examples/06_mcp_server.py) | local MCP server so coding agents can detect and mask without sending data out (`pip install ".[mcp]"`) |
+| [`07_pages.py`](examples/07_pages.py) | document type and fields of a PDF or of OCR text with Pages |
 
 ## Limitations
 
@@ -73,7 +93,11 @@ See the model cards for details.
 Very dense text (many values close together, such as long customer lists) is recalled less well; Sprint returns at most
 64 spans per 512-token window. Split such text into smaller records.
 
-The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models.
+Pages: line items are its weakest part (many unit prices and line amounts in real tables are missed). Purchase orders, order
+confirmations and delivery notes were learned mainly from generated documents: real ones are often typed as invoices, and a document typed
+`other` returns no fields. Use it to pre-fill and cross-check, not to post or pay.
+
+The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models. Pages v0.5 needs package 0.5.6 or newer.
 
 ## Support
 
