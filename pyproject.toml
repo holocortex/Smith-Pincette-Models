@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smith-pincette"
-version = "0.5.5.2"  # release v0.55.2: Nitro and Sprint v0.55, Pages v0.5
+version = "0.5.5.3"  # release v0.55.3: Nitro, Sprint and Pages v0.55
 description = "Run the Smith-Pincette Model Family (Nitro, Sprint, Pages) locally: span extraction for personal data and business documents (preview)."
 readme = "README.md"
 license = "Apache-2.0"

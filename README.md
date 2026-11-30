@@ -11,7 +11,7 @@ invoices, credit notes, ...) and returns their type and fields. Everything runs 
 | :--- | :--- | :--- |
 | [Smith-Pincette-Nitro](https://huggingface.co/Holocortex/Smith-Pincette-Nitro) v0.55 | 146.7M | the fast default |
 | [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.55 | 150.5M | new architecture, same 43 classes |
-| [Smith-Pincette-Pages](https://huggingface.co/Holocortex/Smith-Pincette-Pages) v0.5 | 141.5M | business documents: type + 153 fields |
+| [Smith-Pincette-Pages](https://huggingface.co/Holocortex/Smith-Pincette-Pages) v0.55 | 141.5M | business documents: type + 153 fields |
 
 ## Install
 
@@ -52,12 +52,12 @@ print(model.mask(text))
 - `from_pretrained(path)` also takes a local directory with the model files (offline use).
 - Pin `revision="v0.55"` to stay on this release when newer versions are published.
 
-## Business document pages (Pages v0.5)
+## Business document pages (Pages v0.55)
 
 ```python
 from smith_pincette import SmithPincettePages, pdf_pages   # pdf_pages needs: pip install ".[pdf]"
 
-model = SmithPincettePages.from_pretrained("Holocortex/Smith-Pincette-Pages", revision="v0.5")
+model = SmithPincettePages.from_pretrained("Holocortex/Smith-Pincette-Pages", revision="v0.55")
 result = model.extract_pages(pdf_pages("invoice.pdf"))     # or model.extract(text)
 print(result.doc_type)                                      # invoice, credit_note, delivery_note, order_confirmation, purchase_order, ...
 for f in result.fields:
@@ -97,7 +97,7 @@ Pages: line items are its weakest part (many unit prices and line amounts in rea
 confirmations and delivery notes were learned mainly from generated documents: real ones are often typed as invoices, and a document typed
 `other` returns no fields. Use it to pre-fill and cross-check, not to post or pay.
 
-The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models. Pages v0.5 needs package 0.5.5.2 or newer (GitHub tag v0.55.2).
+The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models. Pages v0.55 needs package 0.5.5.2 or newer (GitHub tag v0.55.2).
 
 ## Support
 
