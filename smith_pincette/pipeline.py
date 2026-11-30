@@ -1,6 +1,6 @@
 """Load a Smith-Pincette model and extract spans from text.
 
-The decoding follows the model's config.json: Nitro uses per-class calibrated thresholds, boundary snapping and
+The decoding follows the model's config.json: Sensitive uses per-class calibrated thresholds, boundary snapping and
 length-weighted interval scheduling over 512-token windows; Sprint (from v0.55) uses per-class thresholds and greedy
 overlap removal ("decoder": "candidates").
 """
@@ -65,7 +65,7 @@ class SmithPincette:
 
     @classmethod
     def from_pretrained(cls, name_or_path: str, revision: Optional[str] = None, **kwargs) -> "SmithPincette":
-        """name_or_path: a Hugging Face repo id (e.g. "Holocortex/Smith-Pincette-Nitro") or a local directory with the model files.
+        """name_or_path: a Hugging Face repo id (e.g. "Holocortex/Smith-Pincette-Sensitive") or a local directory with the model files.
         kwargs: providers (onnxruntime execution providers, default: CUDA if available, else CPU), window_batch_size."""
         if os.path.isdir(name_or_path):
             path = name_or_path

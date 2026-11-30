@@ -27,7 +27,7 @@ def restore(text, mapping):
     return text
 
 
-model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Nitro", revision="v0.55")
+model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Sensitive", revision="v0.55")
 prompt = "Write a short reply to Jonas Weber (jonas.weber@example.com) confirming his order 88213 ships to Berlin."
 safe_prompt, mapping = pseudonymize(model, prompt)
 print("sent to the LLM:", safe_prompt)

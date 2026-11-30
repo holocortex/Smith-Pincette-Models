@@ -1,6 +1,6 @@
 # Smith-Pincette Models
 
-Python examples for running the **Smith-Pincette Model Family** locally. Nitro and Sprint find personal data in text (names,
+Python examples for running the **Smith-Pincette Model Family** locally. Sensitive and Sprint find personal data in text (names,
 contact details, addresses, ID and bank numbers, and more) and return exact character spans, so you can mask it before
 text reaches logs, LLMs or third parties. Pages reads business document pages (orders, order confirmations, delivery notes,
 invoices, credit notes, ...) and returns their type and fields. Everything runs on your machine, on CPU or GPU; no text is sent anywhere.
@@ -9,7 +9,7 @@ invoices, credit notes, ...) and returns their type and fields. Everything runs 
 
 | Model | Parameters | Use it for |
 | :--- | :--- | :--- |
-| [Smith-Pincette-Nitro](https://huggingface.co/Holocortex/Smith-Pincette-Nitro) v0.55 | 146.7M | the fast default |
+| [Smith-Pincette-Sensitive](https://huggingface.co/Holocortex/Smith-Pincette-Sensitive) v0.55 | 146.7M | the fast default |
 | [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.55 | 150.5M | new architecture, same 43 classes |
 | [Smith-Pincette-Pages](https://huggingface.co/Holocortex/Smith-Pincette-Pages) v0.55 | 141.5M | business documents: type + 153 fields |
 
@@ -33,7 +33,7 @@ For NVIDIA GPUs, install `onnxruntime-gpu` instead of `onnxruntime`; the GPU is 
 ```python
 from smith_pincette import SmithPincette
 
-model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Nitro", revision="v0.55")
+model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Sensitive", revision="v0.55")
 
 text = "Please refund Maria Schneider (maria.schneider@example.com), IBAN DE89 3704 0044 0532 0130 00."
 for span in model.detect(text):
@@ -73,7 +73,7 @@ not recovered by this.
 
 | Script | What it shows |
 | :--- | :--- |
-| [`01_quickstart.py`](examples/01_quickstart.py) | download a model, print spans and the masked text (`--model` to pick Nitro or Sprint) |
+| [`01_quickstart.py`](examples/01_quickstart.py) | download a model, print spans and the masked text (`--model` to pick Sensitive or Sprint) |
 | [`02_mask_cli.py`](examples/02_mask_cli.py) | mask a file or stdin from the command line |
 | [`03_batch_jsonl.py`](examples/03_batch_jsonl.py) | run over a JSONL file, write spans and masked text per record |
 | [`04_labels_and_thresholds.py`](examples/04_labels_and_thresholds.py) | list classes, filter classes, flat thresholds |

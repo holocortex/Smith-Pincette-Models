@@ -11,7 +11,7 @@ from smith_pincette import SmithPincette
 
 ap = argparse.ArgumentParser()
 ap.add_argument("file", nargs="?", help="input file; stdin when omitted")
-ap.add_argument("--model", default="Holocortex/Smith-Pincette-Nitro")
+ap.add_argument("--model", default="Holocortex/Smith-Pincette-Sensitive")
 ap.add_argument("--revision", default="v0.55")
 ap.add_argument("--labels", help="comma-separated classes to mask; all classes when omitted")
 ap.add_argument("--placeholder", default="[{label}]", help="replacement, {label} is the upper-case class name")

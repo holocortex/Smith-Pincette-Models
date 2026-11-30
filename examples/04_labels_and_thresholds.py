@@ -6,7 +6,7 @@ lower finds more (and more false positives), higher finds less.
 
 from smith_pincette import SmithPincette
 
-model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Nitro", revision="v0.55")
+model = SmithPincette.from_pretrained("Holocortex/Smith-Pincette-Sensitive", revision="v0.55")
 print("classes:", ", ".join(model.labels))
 
 text = "Ticket #4471 from Jane Doe (j.doe@example.org, +44 20 7946 0958): please update my address to 221B Baker Street, London."
