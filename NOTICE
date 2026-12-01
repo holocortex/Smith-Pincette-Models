@@ -3,3 +3,4 @@ Copyright 2026 Holocortex
 
 This product includes software developed by Holocortex.
 The models build on jhu-clsp/mmBERT-small and jhu-clsp/mmBERT-base (MIT License).
+Smith-Pincette-Drawings builds on PekingU/rtdetr_v2_r50vd (Apache-2.0) and zai-org/GLM-OCR (MIT License).

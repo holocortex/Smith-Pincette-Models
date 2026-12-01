@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smith-pincette"
-version = "0.5.5.3"  # release v0.55.3: Sensitive, Sprint and Pages v0.55
-description = "Run the Smith-Pincette Model Family (Sensitive, Sprint, Pages) locally: span extraction for personal data and business documents (preview)."
+version = "0.5.5.4"  # release v0.55.4: Sensitive, Sprint and Pages v0.55, Drawings v0.1
+description = "Run the Smith-Pincette Model Family (Sensitive, Sprint, Pages, Drawings) locally: personal data, business documents and engineering drawings (preview)."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -15,11 +15,13 @@ dependencies = [
     "tokenizers>=0.19",
     "huggingface_hub>=0.23",
     "numpy>=1.24",
+    "pillow>=10",
 ]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2"]
 pdf = ["pypdfium2>=4"]
+drawings = ["opencv-python-headless>=4.8", "torch>=2.4", "torchvision>=0.19", "transformers>=5", "peft>=0.17"]
 test = ["pytest>=8"]
 
 [project.urls]

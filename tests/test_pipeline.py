@@ -61,3 +61,27 @@ def test_real_pages_model_reads_an_invoice():
     assert r.doc_type == "invoice"
     assert "RE-2026-0042" in r.values().get("invoice_number", [])
     assert model.extract("   ").doc_type == "other"
+
+
+def test_drawings_fusion_merges_overlapping_boxes_of_one_class():
+    from smith_pincette.drawings import _fuse
+    dets = [{"code": "C01", "box": [0, 0, 10, 10], "score": 0.9, "orientation": "horizontal"},
+            {"code": "C01", "box": [1, 0, 11, 10], "score": 0.6, "orientation": "vertical"},
+            {"code": "C02", "box": [0, 0, 10, 10], "score": 0.5, "orientation": "horizontal"}]
+    got = _fuse(dets, 0.55)
+    assert [(d["code"], d["box"], d["score"], d["orientation"]) for d in got] == [("C01", [0, 0, 10, 10], 0.75, "horizontal"),
+                                                                                  ("C02", [0, 0, 10, 10], 0.5, "horizontal")]
+
+
+def test_drawings_tiles_cover_the_whole_sheet():
+    from PIL import Image
+    from smith_pincette.drawings import _tiles
+    tiles = _tiles(Image.new("RGB", (3000, 1500)), 1024, 0.2)
+    assert tiles[0][4] and tiles[0][0].size == (1024, 512)
+    assert max(x + t.width for t, _, x, _, g in tiles if not g) == 3000 and max(y + t.height for t, _, _, y, g in tiles if not g) == 1500
+
+
+def test_drawings_callout_text_from_json_or_plain_output():
+    from smith_pincette.drawings import _callout_text
+    assert _callout_text('```json\n{"class": "C02", "raw_text": "M8x1.25"}\n```') == "M8x1.25"
+    assert _callout_text("Ø45 ±0.2 THRU") == "Ø45 ±0.2 THRU"

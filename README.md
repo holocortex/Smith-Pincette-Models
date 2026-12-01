@@ -3,15 +3,18 @@
 Python examples for running the **Smith-Pincette Model Family** locally. Sensitive and Sprint find personal data in text (names,
 contact details, addresses, ID and bank numbers, and more) and return exact character spans, so you can mask it before
 text reaches logs, LLMs or third parties. Pages reads business document pages (orders, order confirmations, delivery notes,
-invoices, credit notes, ...) and returns their type and fields. Everything runs on your machine, on CPU or GPU; no text is sent anywhere.
+invoices, credit notes, ...) and returns their type and fields. Drawings reads mechanical engineering drawings: it finds callouts
+(dimensions, hole and thread callouts, GD&T frames, surface symbols, title blocks, ...), reads them and links them. Everything runs on
+your machine, on CPU or GPU; no text or drawing is sent anywhere.
 
-**This is a preview release (v0.55)**: expect rough edges, and expect the API and models to change.
+**This is a preview release (v0.55; Drawings v0.1)**: expect rough edges, and expect the API and models to change.
 
 | Model | Parameters | Use it for |
 | :--- | :--- | :--- |
 | [Smith-Pincette-Sensitive](https://huggingface.co/Holocortex/Smith-Pincette-Sensitive) v0.55 | 146.7M | the fast default |
 | [Smith-Pincette-Sprint](https://huggingface.co/Holocortex/Smith-Pincette-Sprint) v0.55 | 150.5M | new architecture, same 43 classes |
 | [Smith-Pincette-Pages](https://huggingface.co/Holocortex/Smith-Pincette-Pages) v0.55 | 141.5M | business documents: type + 153 fields |
+| [Smith-Pincette-Drawings](https://huggingface.co/Holocortex/Smith-Pincette-Drawings) v0.1 | 43.1M + 0.8M + adapter | engineering drawings: 23 callout classes, their text, relations |
 
 ## Install
 
@@ -69,6 +72,25 @@ type's fields are returned; `model.labels` lists all 153 fields and `model.defin
 pass it (`model.extract(text, doc_type="order_confirmation")`) to get that type's field set; fields the model did not find are
 not recovered by this.
 
+## Engineering drawings (Drawings v0.1)
+
+```python
+from smith_pincette import SmithPincetteDrawings, pdf_images   # pdf_images needs: pip install ".[pdf]"
+
+model = SmithPincetteDrawings.from_pretrained("Holocortex/Smith-Pincette-Drawings", revision="v0.1")
+result = model.analyze("drawing.png")                         # or a page from pdf_images("drawing.pdf")
+for e in result.entities:
+    print(e.id, e.code, e.name, e.box, e.text)                 # e.g. p003 C02 hole_or_thread_callout [812, 400, 905, 431] Ø45 ±0.2 THRU
+for r in result.relations:
+    print(r.source, r.type, r.target)                         # e.g. p007 MODIFIES p003
+print(result.part_type)
+```
+
+Three models work together: Scope finds callouts, regions and features (large sheets are tiled), Lens reads each callout as text
+and title blocks and tables as JSON, Prism links callouts to each other. Scope and Prism are ONNX graphs. Lens is an adapter for
+[`zai-org/GLM-OCR`](https://huggingface.co/zai-org/GLM-OCR) and needs PyTorch: `pip install ".[drawings]"` (about 2.5 GB more on
+first use). Without it, pass `read=False` to find callouts and relations only. Render PDFs at about 180 dpi (`pdf_images` does).
+
 ## Examples
 
 | Script | What it shows |
@@ -80,6 +102,7 @@ not recovered by this.
 | [`05_reversible_masking.py`](examples/05_reversible_masking.py) | replace values with numbered placeholders before an LLM call and restore them in the answer |
 | [`06_mcp_server.py`](examples/06_mcp_server.py) | local MCP server so coding agents can detect and mask without sending data out (`pip install ".[mcp]"`) |
 | [`07_pages.py`](examples/07_pages.py) | document type and fields of a PDF or of OCR text with Pages |
+| [`08_drawings.py`](examples/08_drawings.py) | callouts, their text and their relations on a drawing image or PDF with Drawings |
 
 ## Limitations
 
@@ -98,6 +121,13 @@ confirmations and delivery notes were learned mainly from generated documents: r
 `other` returns no fields. Use it to pre-fill and cross-check, not to post or pay.
 
 The v0.55 models need package 0.5.5 or newer; package 0.5.5 also runs the v0.5-preview models. Pages v0.55 needs package 0.5.5.2 or newer (GitHub tag v0.55.2).
+
+Drawings: finding callouts on real drawings is the weak point of this preview; it works much better on generated sheets than on
+real ones, and Prism has been tested on synthetic sheets only. Lens reads a crop but does not check the value: check critical values
+(tolerances, fits, threads) before using them for manufacturing or inspection. For DXF, DWG and vector PDFs, reading text and geometry
+from the file itself is more exact.
+
+Drawings v0.1 needs package 0.5.5.4 or newer (GitHub tag v0.55.4).
 
 ## Support
 
